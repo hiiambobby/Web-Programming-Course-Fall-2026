@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>نبض | پایش HTTP</title>
+    <link rel="stylesheet" href="style.css">
+
+</head>
+
+<body>
+    <header>
+        <div class="wrap row">
+
+            <div class="brand">
+                نبض
+                <small>پایش HTTP</small>
+            </div>
+
+            <button id="logout" type="button" hidden>
+                خروج از حساب
+            </button>
+
+        </div>
+    </header>
+    <main class="wrap">
+
+        <section id="auth" class="panel">
+            <div class="entry">
+
+                <h1 id="authTitle">ورود به حساب</h1>
+
+                <p>برای دسترسی به داشبورد پایش وارد شوید.</p>
+
+                <form id="account" novalidate>
+
+                    <label>
+                        نام کاربری
+
+                        <input type="text" name="username" autocomplete="username" dir="ltr" required>
+                    </label>
+
+                    <label>
+                        گذرواژه
+
+                        <input type="password" name="password" autocomplete="current-password" dir="ltr" required>
+                    </label>
+
+                    <div id="authNote" role="status"></div>
+
+                    <button type="submit" class="primary" id="submitAuth">
+                        ورود
+                    </button>
+
+                </form>
+
+                <button type="button" class="plain" id="switch">
+                    حساب ندارید؟ ثبت‌نام کنید
+                </button>
+
+            </div>
+            <aside>
+
+                <div class="tag" dir="ltr">
+                    HTTP MONITOR
+                </div>
+
+                <h2>
+                    نبض سرویس‌هایتان
+                    <br>
+                    را در دست بگیرید.
+                </h2>
+
+                <p>
+                    وضعیت آدرس‌ها، آمار روزانه و هشدارهای قطعی را
+                    یک‌جا ببینید.
+                </p>
+
+            </aside>
+
+        </section>
+
+        <section id="dashboard" hidden>
+            <div class="row heading">
+
+                <div>
+                    <h1>داشبورد پایش</h1>
+                    <p id="count"></p>
+                </div>
+
+                <div class="actions">
+
+                    <button id="refresh" type="button">
+                        به‌روزرسانی
+                    </button>
+
+                    <button id="add" class="primary" type="button">
+                        + افزودن آدرس
+                    </button>
+
+                </div>
+
+            </div>
+
+            <div id="notice" role="status"></div>
+
+            <div id="list">
+
+            </div>
+            <section id="details" hidden>
+
+                <div class="row heading">
+
+                    <h2>گزارش آدرس</h2>
+
+                    <select id="target" aria-label="انتخاب آدرس" dir="ltr">
+                    </select>
+
+                </div>
+
+                <div class="columns">
+
+                    <article class="panel">
+
+                        <h3>آمار روزانه</h3>
+
+                        <form id="query" class="actions">
+
+                            <label>
+                                تاریخ میلادی (UTC)
+
+                                <input type="date" id="date" dir="ltr" required>
+                            </label>
+
+                            <button type="submit">
+                                دریافت آمار
+                            </button>
+
+                        </form>
+
+                        <div id="stats" role="status"></div>
+
+                    </article>
+                    <article class="panel">
+
+                        <div class="row">
+
+                            <h3>هشدارها</h3>
+
+                            <button id="reloadAlerts" type="button">
+                                تازه‌سازی
+                            </button>
+
+                        </div>
+
+                        <div id="alerts" role="status"></div>
+
+                    </article>
+
+                </div>
+
+            </section>
+        </section>
+
+    </main>
+    <dialog id="editor" aria-labelledby="editTitle">
+
+        <form id="settings" novalidate>
+
+            <h2 id="editTitle">
+                افزودن آدرس
+            </h2>
+
+            <label>
+                آدرس اینترنتی
+
+                <input type="url" name="address" dir="ltr" placeholder="https://example.com" required>
+            </label>
+
+            <label>
+                بازهٔ پایش (۳۰ تا ۳۰۰ ثانیه)
+
+                <input type="number" name="interval" min="30" max="300" step="1" value="30" required>
+            </label>
+
+            <label>
+                آستانهٔ خطا (۰ تا ۱۰۰)
+
+                <input type="number" name="threshold" min="0" max="100" step="1" value="3" required>
+            </label>
+
+            <div id="editNote" role="status"></div>
+
+            <div class="actions">
+
+                <button type="submit" class="primary">
+                    ذخیره
+                </button>
+
+                <button type="button" id="cancel">
+                    انصراف
+                </button>
+
+            </div>
+
+        </form>
+
+    </dialog>
+
+</body>
+
+</html>
