@@ -167,3 +167,94 @@ export function renderURLs(urls, onEdit) {
     }
 
 }
+
+// Render daily statistics
+
+export function renderStatistics(data) {
+
+    const stats = document.getElementById("stats");
+
+    stats.replaceChildren();
+
+    const total = data.total_checks;
+    const success = data.successful_checks;
+    const failed = data.failed_checks;
+
+    stats.append(
+        createElement("p", `تاریخ گزارش: ${data.date}`),
+        createElement("strong", `کل بررسی‌ها: ${total}`)
+    );
+
+    if (total === 0) {
+
+        stats.append(
+            createElement("p", "در این تاریخ بررسی‌ای انجام نشده است.")
+        );
+
+        return;
+    }
+
+    const percentage = (success / total) * 100;
+
+    const bar = createElement("div", "", "bar");
+
+    const successBar = createElement("div", "", "success");
+
+    successBar.style.width = `${percentage}%`;
+
+    bar.append(successBar);
+
+    const legend = createElement("div", "", "row");
+
+    legend.append(
+        createElement("span", `موفق: ${success}`, "good"),
+        createElement("span", `ناموفق: ${failed}`, "bad")
+    );
+
+    stats.append(bar, legend);
+
+}
+
+// Render alerts
+
+export function renderAlerts(alerts) {
+
+    const container = document.getElementById("alerts");
+
+    container.replaceChildren();
+
+    if (alerts.length === 0) {
+
+        container.append(
+            createElement("p", "هشداری ثبت نشده است.")
+        );
+
+        return;
+    }
+
+    alerts.forEach(item => {
+
+        const alert = createElement("div", "", "alert");
+
+        alert.append(
+            createElement(
+                "bdi",
+                formatDate(item.created_at)
+            ),
+
+            createElement(
+                "div",
+                `تعداد خطا: ${item.failure_count}`
+            ),
+
+            createElement(
+                "div",
+                `آستانه خطا: ${item.failure_threshold}`
+            )
+        );
+
+        container.append(alert);
+
+    });
+
+}

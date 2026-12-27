@@ -5,7 +5,9 @@ import {
     isLoggedIn,
     getURLs,
     addURL,
-    updateURL
+    updateURL,
+    getStatistics,
+    getAlerts
 } from "./api.js";
 
 import {
@@ -15,9 +17,10 @@ import {
 } from "./validation.js";
 
 import {
-    renderURLs
+    renderURLs,
+    renderStatistics,
+    renderAlerts
 } from "./views.js";
-
 // Authentication elements
 
 const authSection = document.getElementById("auth");
@@ -59,6 +62,19 @@ let editingId = null;
 
 let sessionVersion = 0;
 
+// Statistics and alerts elements
+
+const target = document.getElementById("target");
+const dateInput = document.getElementById("date");
+const queryForm = document.getElementById("query");
+const statsBox = document.getElementById("stats");
+const alertsBox = document.getElementById("alerts");
+const reloadAlerts = document.getElementById("reloadAlerts");
+
+let statsVersion = 0;
+let alertsVersion = 0;
+
+dateInput.value = new Date().toISOString().slice(0, 10);
 // Display messages
 
 function showMessage(element, message, isError = false) {
@@ -263,6 +279,7 @@ async function loadURLs() {
         urls = result;
 
         renderURLs(urls, openEditor);
+        loadReports();
 
         if (urls.length >= 20) {
 
@@ -302,6 +319,124 @@ async function loadURLs() {
 // Refresh button
 
 refreshButton.addEventListener("click", loadURLs);
+
+// Load daily statistics
+
+async function loadStatistics() {
+
+    const id = target.value;
+    const date = dateInput.value;
+
+    const version = ++statsVersion;
+    const session = sessionVersion;
+
+    if (!id || !date) {
+        showMessage(statsBox, "آدرس و تاریخ را انتخاب کنید.", true);
+        return;
+    }
+
+    try {
+
+        showMessage(statsBox, "در حال دریافت آمار...");
+
+        const data = await getStatistics(id, date);
+
+        if (version !== statsVersion ||
+            session !== sessionVersion) return;
+
+        renderStatistics(data);
+
+    } catch (error) {
+
+        if (version === statsVersion &&
+            session === sessionVersion) {
+
+            showMessage(statsBox, error.message, true);
+
+        }
+
+    }
+
+}
+
+
+// Load alerts
+
+async function loadAlerts() {
+
+    const id = target.value;
+
+    const version = ++alertsVersion;
+    const session = sessionVersion;
+
+    if (!id) return;
+
+    try {
+
+        showMessage(alertsBox, "در حال دریافت هشدارها...");
+
+        const alerts = await getAlerts(id);
+
+        if (version !== alertsVersion ||
+            session !== sessionVersion) return;
+
+        renderAlerts(alerts);
+
+    } catch (error) {
+
+        if (version === alertsVersion &&
+            session === sessionVersion) {
+
+            showMessage(alertsBox, error.message, true);
+
+        }
+
+    }
+
+}
+
+// Load both reports
+
+function loadReports() {
+
+    if (!target.value) return;
+
+    loadStatistics();
+    loadAlerts();
+
+}
+
+
+// Change selected URL
+
+target.addEventListener("change", loadReports);
+
+
+// Change date
+
+dateInput.addEventListener("input", function () {
+
+    statsVersion++;
+
+    showMessage(statsBox, "برای این تاریخ، دریافت آمار را بزنید.");
+
+});
+
+
+// Submit statistics form
+
+queryForm.addEventListener("submit", function (event) {
+
+    event.preventDefault();
+
+    loadStatistics();
+
+});
+
+
+// Refresh alerts
+
+reloadAlerts.addEventListener("click", loadAlerts);
 
 // Initialize application - حفظ وضعیت ورود بعد از رفرش
 
@@ -440,6 +575,7 @@ settingsForm.addEventListener("submit", async function (event) {
         }
 
         renderURLs(urls, openEditor);
+        loadReports();
 
         editor.close();
 
@@ -473,3 +609,5 @@ editor.addEventListener("cancel", function (event) {
     }
 
 });
+
+
