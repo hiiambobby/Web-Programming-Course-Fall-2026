@@ -1,613 +1,279 @@
-import {
-    register,
-    login,
-    logout,
-    isLoggedIn,
-    getURLs,
-    addURL,
-    updateURL,
-    getStatistics,
-    getAlerts
-} from "./api.js";
+import { register, login, logout, isLoggedIn, getURLs, addURL, updateURL, getStatistics, getAlerts } from "./api.js";
+import { validateUser, validateURL, validateSettings } from "./validation.js";
+import { renderURLs, renderStatistics, renderAlerts } from "./views.js";
 
-import {
-    validateUser,
-    validateURL,
-    validateSettings
-} from "./validation.js";
+const byId = id => document.getElementById(id);
+const accountForm = byId("account");
+const passwordInput = byId("password");
+const submitAuth = byId("submitAuth");
+const switchButton = byId("switch");
+const logoutButton = byId("logout");
+const authNote = byId("authNote");
+const refreshButton = byId("refresh");
+const addButton = byId("add");
+const notice = byId("notice");
+const editor = byId("editor");
+const settingsForm = byId("settings");
+const editNote = byId("editNote");
+const cancelButton = byId("cancel");
+const saveButton = settingsForm.querySelector('button[type="submit"]');
+const target = byId("target");
+const dateInput = byId("date");
+const statsBox = byId("stats");
+const alertsBox = byId("alerts");
 
-import {
-    renderURLs,
-    renderStatistics,
-    renderAlerts
-} from "./views.js";
-// Authentication elements
-
-const authSection = document.getElementById("auth");
-
-const dashboard = document.getElementById("dashboard");
-
-const accountForm = document.getElementById("account");
-
-const authTitle = document.getElementById("authTitle");
-
-const authNote = document.getElementById("authNote");
-
-const submitAuth = document.getElementById("submitAuth");
-
-const switchButton = document.getElementById("switch");
-
-const logoutButton = document.getElementById("logout");
-// Dashboard elements
-
-const refreshButton = document.getElementById("refresh");
-
-const addButton = document.getElementById("add");
-
-const notice = document.getElementById("notice");
-
-const editor = document.getElementById("editor");
-
-const settingsForm = document.getElementById("settings");
-
-const editTitle = document.getElementById("editTitle");
-
-const editNote = document.getElementById("editNote");
-
-const cancelButton = document.getElementById("cancel");
-
+let isRegisterMode = false;
 let urls = [];
-
 let editingId = null;
-
 let sessionVersion = 0;
-
-// Statistics and alerts elements
-
-const target = document.getElementById("target");
-const dateInput = document.getElementById("date");
-const queryForm = document.getElementById("query");
-const statsBox = document.getElementById("stats");
-const alertsBox = document.getElementById("alerts");
-const reloadAlerts = document.getElementById("reloadAlerts");
-
 let statsVersion = 0;
 let alertsVersion = 0;
 
-dateInput.value = new Date().toISOString().slice(0, 10);
-// Display messages
-
-function showMessage(element, message, isError = false) {
-
+function showMessage(element, message, type = "note") {
     element.textContent = message;
-
-    element.className = isError ? "error" : "note";
-
+    element.className = type;
 }
 
-// Authentication mode
+// Account
+function showPassword(visible) {
+    passwordInput.type = visible ? "text" : "password";
+    byId("togglePassword").setAttribute("aria-pressed", String(visible));
+}
 
-let isRegisterMode = false;
+byId("togglePassword").addEventListener("click", () => {
+    showPassword(passwordInput.type === "password");
+});
 
 function setAuthMode(registerMode) {
-
     isRegisterMode = registerMode;
-
-    authTitle.textContent = registerMode
-        ? "ساخت حساب کاربری"
-        : "ورود به حساب";
-
-    authTitle.nextElementSibling.textContent = registerMode
-        ? "نام کاربری و گذرواژه خود را انتخاب کنید."
-        : "برای دسترسی به داشبورد پایش وارد شوید.";
-
-    submitAuth.textContent = registerMode
-        ? "ثبت‌نام"
-        : "ورود";
-
-    switchButton.textContent = registerMode
-        ? "حساب دارید؟ وارد شوید"
-        : "حساب ندارید؟ ثبت‌نام کنید";
-
-    accountForm.elements.password.autocomplete = registerMode
-        ? "new-password"
-        : "current-password";
-
-    accountForm.elements.password.value = "";
-
+    byId("authTitle").textContent = registerMode ? "به پینگی خوش آمدی!" : "خوش برگشتی!";
+    byId("authSubtitle").textContent = registerMode
+        ? "یک نام کاربری و گذرواژهٔ حداقل ۸ حرفی انتخاب کن."
+        : "برای دیدن وضعیت سایت‌هایت وارد شو.";
+    submitAuth.textContent = registerMode ? "ثبت‌نام" : "ورود";
+    switchButton.textContent = registerMode ? "حساب داری؟ وارد شو" : "حساب نداری؟ ثبت‌نام کن";
+    passwordInput.autocomplete = registerMode ? "new-password" : "current-password";
+    passwordInput.value = "";
+    showPassword(false);
     showMessage(authNote, "");
-
 }
-
-switchButton.addEventListener("click", function () {
-
-    setAuthMode(!isRegisterMode);
-
-});
-
-
-// Show dashboard
-
-function showDashboard() {
-
-    authSection.hidden = true;
-
-    dashboard.hidden = false;
-
-    logoutButton.hidden = false;
-
-    loadURLs();
-
-
-}
-
-
-// Show login page
 
 function showLogin() {
-
     sessionVersion++;
-
     urls = [];
-
     editingId = null;
-
     editor.close();
-
     settingsForm.reset();
-
-    document.getElementById("list").replaceChildren();
-
-    document.getElementById("target").replaceChildren();
-
-    document.getElementById("details").hidden = true;
-
-    document.getElementById("count").textContent = "";
-
-    document.getElementById("stats").replaceChildren();
-
-    document.getElementById("alerts").replaceChildren();
-
-    showMessage(notice, "");
-
-    authSection.hidden = false;
-
-    dashboard.hidden = true;
-
+    for (const id of ["list", "target", "count", "stats", "alerts", "notice"]) {
+        byId(id).replaceChildren();
+    }
+    byId("summary").hidden = true;
+    byId("details").hidden = true;
+    byId("dashboard").hidden = true;
     logoutButton.hidden = true;
-
+    byId("auth").hidden = false;
     accountForm.reset();
-
     setAuthMode(false);
-
 }
 
-// Handle login and registration
+function showDashboard() {
+    byId("auth").hidden = true;
+    byId("dashboard").hidden = false;
+    logoutButton.hidden = false;
+    dateInput.value = new Date().toISOString().slice(0, 10);
+    loadURLs();
+}
 
-accountForm.addEventListener("submit", async function (event) {
-
+switchButton.addEventListener("click", () => setAuthMode(!isRegisterMode));
+accountForm.addEventListener("submit", async event => {
     event.preventDefault();
-
     const username = accountForm.elements.username.value;
-    const password = accountForm.elements.password.value;
-
+    const password = passwordInput.value;
     try {
-
         validateUser(username, password);
-
-        submitAuth.disabled = true;
-        switchButton.disabled = true;
-
-        showMessage(authNote, "در حال ارسال درخواست...");
-
+        submitAuth.disabled = switchButton.disabled = true;
+        showMessage(authNote, "در حال ارسال درخواست…");
         if (isRegisterMode) {
-
             const user = await register(username, password);
-
             setAuthMode(false);
-
             accountForm.elements.username.value = user.username;
-
-            showMessage(
-                authNote,
-                `حساب ${user.username} با شناسه ${user.id} ساخته شد. وارد شوید.`
-            );
-
+            showMessage(authNote, "حساب " + user.username + " با شناسهٔ " + user.id + " ساخته شد. وارد شو.");
+            passwordInput.focus();
         } else {
-
             await login(username, password);
-
             accountForm.reset();
-
             showDashboard();
-
         }
-
     } catch (error) {
-
-        showMessage(authNote, error.message, true);
-
+        showMessage(authNote, error.message, "error");
     } finally {
-
-        submitAuth.disabled = false;
-        switchButton.disabled = false;
-
+        submitAuth.disabled = switchButton.disabled = false;
     }
-
 });
 
-// Logout button
-
-logoutButton.addEventListener("click", function () {
-
-    logout();
-
-});
-
-
-// Handle logout event
-
-window.addEventListener("logout", function () {
-
+logoutButton.addEventListener("click", () => logout());
+window.addEventListener("logout", event => {
     showLogin();
-
-    showMessage(
-        authNote,
-        "نشست شما پایان یافت. دوباره وارد شوید."
-    );
-
+    showMessage(authNote, event.detail || "از حسابت خارج شدی.");
 });
-// Load URLs
 
+// List and edit monitored sites
 async function loadURLs() {
-
-    const version = sessionVersion;
-
+    const session = sessionVersion;
+    refreshButton.disabled = addButton.disabled = true;
+    byId("list").inert = true;
+    showMessage(notice, "در حال دریافت سایت‌ها…");
     try {
-
-        refreshButton.disabled = true;
-        addButton.disabled = true;
-
-        document.getElementById("list").inert = true;
-
-        showMessage(notice, "در حال دریافت آدرس‌ها...");
-
         const result = await getURLs();
-
-        if (version !== sessionVersion) return;
-
+        if (session !== sessionVersion) return;
         urls = result;
-
         renderURLs(urls, openEditor);
         loadReports();
-
-        if (urls.length >= 20) {
-
-            showMessage(
-                notice,
-                "حداکثر ۲۰ آدرس مجاز است."
-            );
-
-        } else {
-
-            showMessage(notice, "");
-
-        }
-
+        showMessage(notice, urls.length >= 20 ? "سقف ۲۰ سایت پر شده است." : "");
     } catch (error) {
-
-        if (version === sessionVersion) {
-            showMessage(notice, error.message, true);
-        }
-
+        if (session === sessionVersion) showMessage(notice, error.message, "error");
     } finally {
-
-        if (version === sessionVersion) {
-
+        if (session === sessionVersion) {
             refreshButton.disabled = false;
             addButton.disabled = urls.length >= 20;
-
-            document.getElementById("list").inert = false;
-
+            byId("list").inert = false;
         }
-
     }
-
 }
-
-
-// Refresh button
-
-refreshButton.addEventListener("click", loadURLs);
-
-// Load daily statistics
-
-async function loadStatistics() {
-
-    const id = target.value;
-    const date = dateInput.value;
-
-    const version = ++statsVersion;
-    const session = sessionVersion;
-
-    if (!id || !date) {
-        showMessage(statsBox, "آدرس و تاریخ را انتخاب کنید.", true);
-        return;
-    }
-
-    try {
-
-        showMessage(statsBox, "در حال دریافت آمار...");
-
-        const data = await getStatistics(id, date);
-
-        if (version !== statsVersion ||
-            session !== sessionVersion) return;
-
-        renderStatistics(data);
-
-    } catch (error) {
-
-        if (version === statsVersion &&
-            session === sessionVersion) {
-
-            showMessage(statsBox, error.message, true);
-
-        }
-
-    }
-
-}
-
-
-// Load alerts
-
-async function loadAlerts() {
-
-    const id = target.value;
-
-    const version = ++alertsVersion;
-    const session = sessionVersion;
-
-    if (!id) return;
-
-    try {
-
-        showMessage(alertsBox, "در حال دریافت هشدارها...");
-
-        const alerts = await getAlerts(id);
-
-        if (version !== alertsVersion ||
-            session !== sessionVersion) return;
-
-        renderAlerts(alerts);
-
-    } catch (error) {
-
-        if (version === alertsVersion &&
-            session === sessionVersion) {
-
-            showMessage(alertsBox, error.message, true);
-
-        }
-
-    }
-
-}
-
-// Load both reports
-
-function loadReports() {
-
-    if (!target.value) return;
-
-    loadStatistics();
-    loadAlerts();
-
-}
-
-
-// Change selected URL
-
-target.addEventListener("change", loadReports);
-
-
-// Change date
-
-dateInput.addEventListener("input", function () {
-
-    statsVersion++;
-
-    showMessage(statsBox, "برای این تاریخ، دریافت آمار را بزنید.");
-
-});
-
-
-// Submit statistics form
-
-queryForm.addEventListener("submit", function (event) {
-
-    event.preventDefault();
-
-    loadStatistics();
-
-});
-
-
-// Refresh alerts
-
-reloadAlerts.addEventListener("click", loadAlerts);
-
-// Initialize application - حفظ وضعیت ورود بعد از رفرش
-
-if (isLoggedIn()) {
-
-    showDashboard();
-
-} else {
-
-    showLogin();
-
-}
-
-// Open URL editor
 
 function openEditor(item = null) {
-
     settingsForm.reset();
-
     showMessage(editNote, "");
-
-    editingId = item ? item.id : null;
-
+    editingId = item?.id ?? null;
     const fields = settingsForm.elements;
-
+    byId("editTitle").textContent = item ? "تنظیمات پایش سایت شمارهٔ " + item.id : "افزودن سایت";
+    fields.address.readOnly = Boolean(item);
     if (item) {
-
-        editTitle.textContent = "ویرایش تنظیمات";
-
         fields.address.value = item.url;
-
-        fields.address.readOnly = true;
-
         fields.interval.value = item.interval_seconds;
-
         fields.threshold.value = item.failure_threshold;
-
-    } else {
-
-        editTitle.textContent = "افزودن آدرس";
-
-        fields.address.readOnly = false;
-
     }
-
     editor.showModal();
-
 }
 
-
-// Add button
-
-addButton.addEventListener("click", () => {
-
-    openEditor();
-
+refreshButton.addEventListener("click", loadURLs);
+addButton.addEventListener("click", () => openEditor());
+cancelButton.addEventListener("click", () => editor.close());
+editor.addEventListener("cancel", event => {
+    if (saveButton.disabled) event.preventDefault();
 });
 
-
-// Cancel button
-
-cancelButton.addEventListener("click", () => {
-
-    editor.close();
-
-});
-
-
-// Save URL settings
-
-settingsForm.addEventListener("submit", async function (event) {
-
+settingsForm.addEventListener("submit", async event => {
     event.preventDefault();
-
     const fields = settingsForm.elements;
-
     const url = fields.address.value.trim();
-
     const interval = fields.interval.valueAsNumber;
-
     const threshold = fields.threshold.valueAsNumber;
-
-    const saveButton = settingsForm.querySelector(
-        'button[type="submit"]'
-    );
-
-    const version = sessionVersion;
+    const session = sessionVersion;
+    const creating = editingId === null;
 
     try {
-
         validateSettings(interval, threshold);
+        if (creating) validateURL(url);
+        saveButton.disabled = cancelButton.disabled = true;
+        showMessage(editNote, "در حال ذخیره…");
+        const saved = creating
+            ? await addURL(url, interval, threshold)
+            : await updateURL(editingId, interval, threshold);
+        if (session !== sessionVersion) return;
 
-        if (editingId === null) {
-            validateURL(url);
+        // A fixed mock response may refer to another site or reuse an existing id.
+        const index = urls.findIndex(item => item.id === saved.id);
+        const summary = "پاسخ سرور برای سایت شمارهٔ " + saved.id + " (" + saved.url +
+            ")، بازه " + saved.interval_seconds + " ثانیه و آستانه " + saved.failure_threshold;
+        if ((creating && index !== -1) || (!creating && (saved.id !== editingId || saved.url !== url))) {
+            showMessage(editNote, summary + ". پاسخ با درخواست هم‌خوانی ندارد. فهرست تغییر نکرد.", "warning");
+            return;
         }
 
-        saveButton.disabled = true;
-        cancelButton.disabled = true;
-
-        showMessage(editNote, "در حال ذخیره...");
-
-        let savedURL;
-
-        if (editingId === null) {
-
-            savedURL = await addURL(
-                url,
-                interval,
-                threshold
-            );
-
-        } else {
-
-            savedURL = await updateURL(
-                editingId,
-                interval,
-                threshold
-            );
-
-        }
-
-        if (version !== sessionVersion) return;
-
-        const index = urls.findIndex(
-            item => item.id === savedURL.id
-        );
-
-        if (index === -1) {
-
-            urls.push(savedURL);
-
-        } else {
-
-            urls[index] = savedURL;
-
-        }
-
-        renderURLs(urls, openEditor);
-        loadReports();
-
+        if (creating) urls.push(saved);
+        else urls[index] = saved;
         editor.close();
-
-        showMessage(
-            notice,
-            `اطلاعات آدرس ${savedURL.url} با موفقیت دریافت شد.`
-        );
-
+        renderURLs(urls, openEditor, saved.id);
+        loadReports();
+        const differs = saved.url !== url || saved.interval_seconds !== interval || saved.failure_threshold !== threshold;
+        const quota = urls.length >= 20 ? " سقف ۲۰ سایت پر شده است." : "";
+        showMessage(notice, (differs ? summary + ". سرور مقادیر متفاوتی برگرداند." : "تنظیمات سایت ذخیره شد.") + quota,
+            differs ? "warning" : "note");
     } catch (error) {
-
-        if (version === sessionVersion) {
-            showMessage(editNote, error.message, true);
-        }
-
+        if (session === sessionVersion) showMessage(editNote, error.message, "error");
     } finally {
-
-        saveButton.disabled = false;
-        cancelButton.disabled = false;
-
+        saveButton.disabled = cancelButton.disabled = false;
     }
-
 });
 
-
-// Prevent closing while saving
-
-editor.addEventListener("cancel", function (event) {
-
-    if (cancelButton.disabled) {
-        event.preventDefault();
+// Each panel only displays the latest request for the current session.
+async function loadStatistics() {
+    const id = Number(target.value);
+    const date = dateInput.value;
+    const version = ++statsVersion;
+    const session = sessionVersion;
+    if (!id || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+        showMessage(statsBox, "یک تاریخ میلادی معتبر انتخاب کن.", "error");
+        return;
     }
+    showMessage(statsBox, "در حال دریافت آمار…");
+    try {
+        const data = await getStatistics(id, date);
+        if (version !== statsVersion || session !== sessionVersion) return;
+        if (data.url_id !== id) {
+            showMessage(statsBox, "سرور آمار سایت شمارهٔ " + data.url_id + " را برگرداند. آمار این سایت در دسترس نیست.", "warning");
+            return;
+        }
+        renderStatistics(data);
+        if (data.date !== date) {
+            const warning = document.createElement("p");
+            showMessage(warning, "تاریخ پاسخ با انتخابت متفاوت است. آمار زیر مربوط به تاریخ اعلام‌شدهٔ سرور است.", "warning");
+            statsBox.prepend(warning);
+        }
+    } catch (error) {
+        if (version === statsVersion && session === sessionVersion) showMessage(statsBox, error.message, "error");
+    }
+}
 
+async function loadAlerts() {
+    const id = Number(target.value);
+    const version = ++alertsVersion;
+    const session = sessionVersion;
+    showMessage(alertsBox, "در حال دریافت هشدارها…");
+    try {
+        const alerts = await getAlerts(id);
+        if (version !== alertsVersion || session !== sessionVersion) return;
+        if (alerts.some(alert => alert.url_id !== id)) {
+            showMessage(alertsBox, "هشدارهای دریافتی مربوط به سایت دیگری هستند.", "warning");
+            return;
+        }
+        renderAlerts(alerts);
+    } catch (error) {
+        if (version === alertsVersion && session === sessionVersion) showMessage(alertsBox, error.message, "error");
+    }
+}
+
+function loadReports() {
+    if (!target.value) {
+        statsVersion++;
+        alertsVersion++;
+        return;
+    }
+    loadStatistics();
+    loadAlerts();
+}
+
+target.addEventListener("change", loadReports);
+dateInput.addEventListener("input", () => {
+    statsVersion++;
+    showMessage(statsBox, "برای این تاریخ، «دریافت آمار» را بزن.");
 });
+byId("query").addEventListener("submit", event => {
+    event.preventDefault();
+    loadStatistics();
+});
+byId("reloadAlerts").addEventListener("click", loadAlerts);
 
-
+if (isLoggedIn()) showDashboard();
+else showLogin();

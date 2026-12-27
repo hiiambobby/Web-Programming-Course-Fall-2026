@@ -1,215 +1,188 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="fa" dir="rtl">
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>نبض | پایش HTTP</title>
-    <link rel="stylesheet" href="style.css">
-    <script type="module" src="app.js"></script>
-
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Pingy | همراه پایش سایت‌های من</title>
+    <link rel="icon" href="pingy.svg">
+    <link rel="preload" href="fonts/Vazirmatn.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="style.css?v=pingy-2">
+    <script type="module" src="app.js?v=pingy-2"></script>
 </head>
 
 <body>
+    <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <symbol id="globe" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="9" />
+            <ellipse cx="12" cy="12" rx="4" ry="9" />
+            <path d="M3 12h18" />
+        </symbol>
+        <symbol id="check" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="9" />
+            <path d="m8 12 3 3 5-6" />
+        </symbol>
+        <symbol id="cross" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="9" />
+            <path d="m9 9 6 6m0-6-6 6" />
+        </symbol>
+        <symbol id="clock" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 7v5l3 2" />
+        </symbol>
+        <symbol id="refreshIcon" viewBox="0 0 24 24">
+            <path d="M20 5v6h-6M4 19v-6h6M20 11a8 8 0 0 0-14-4m-2 6a8 8 0 0 0 14 4" />
+        </symbol>
+        <symbol id="pencil" viewBox="0 0 24 24">
+            <path d="m4 16 13-13 4 4-13 13-5 1ZM14 6l4 4" />
+        </symbol>
+        <symbol id="bell" viewBox="0 0 24 24">
+            <path d="M5 10a7 7 0 0 1 14 0q0 5 2 7H3q2-2 2-7m4 10q3 3 6 0" />
+        </symbol>
+    </svg>
+
     <header>
         <div class="wrap row">
-
             <div class="brand">
-                نبض
-                <small>پایش HTTP</small>
+                <img src="pingy.svg" width="54" height="50" alt="">
+                <strong dir="ltr">Pingy</strong>
+                <small>همراه پایش سایت‌های من</small>
             </div>
-
-            <button id="logout" type="button" hidden>
-                خروج از حساب
-            </button>
-
+            <button id="logout" type="button" hidden>خروج از حساب</button>
         </div>
     </header>
-    <main class="wrap">
 
+    <main class="wrap">
         <section id="auth" class="panel">
             <div class="entry">
-
-                <h1 id="authTitle">ورود به حساب</h1>
-
-                <p>برای دسترسی به داشبورد پایش وارد شوید.</p>
-
-                <form id="account" novalidate>
-
-                    <label>
-                        نام کاربری
-
-                        <input type="text" name="username" autocomplete="username" dir="ltr" required>
+                <h1 id="authTitle">خوش برگشتی!</h1>
+                <p id="authSubtitle">برای دیدن وضعیت سایت‌هایت وارد شو.</p>
+                <form id="account" method="post" novalidate>
+                    <label>نام کاربری
+                        <input name="username" autocomplete="username" dir="ltr" required>
                     </label>
-
-                    <label>
-                        گذرواژه
-
-                        <input type="password" name="password" autocomplete="current-password" dir="ltr" required>
-                    </label>
-
+                    <div>
+                        <label for="password">گذرواژه</label>
+                        <div class="passwordBox">
+                            <input id="password" type="password" name="password" autocomplete="current-password"
+                                dir="ltr" required>
+                            <button id="togglePassword" type="button" aria-controls="password" aria-label="نمایش گذرواژه" aria-pressed="false">
+                                <svg aria-hidden="true" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                    <path d="M2 12Q12 -3 22 12Q12 27 2 12Z" />
+                                    <circle cx="12" cy="12" r="3" />
+                                    <path class="slash" d="M4 4l16 16" />
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
                     <div id="authNote" role="status"></div>
-
-                    <button type="submit" class="primary" id="submitAuth">
-                        ورود
-                    </button>
-
+                    <button class="primary" id="submitAuth">ورود</button>
                 </form>
-
-                <button type="button" class="plain" id="switch">
-                    حساب ندارید؟ ثبت‌نام کنید
-                </button>
-
+                <button type="button" class="plain" id="switch">حساب نداری؟ ثبت‌نام کن</button>
             </div>
             <aside>
-
-                <div class="tag" dir="ltr">
-                    HTTP MONITOR
+                <div class="sky" aria-hidden="true">
+                    <svg viewBox="0 0 420 224">
+                        <g fill="none" stroke="#fff" stroke-dasharray="4 7" opacity=".9">
+                            <ellipse cx="210" cy="118" rx="173" ry="58" transform="rotate(-16 210 118)" />
+                            <circle cx="210" cy="118" r="104" />
+                        </g>
+                        <g fill="#fff">
+                            <path
+                                d="M69 31l4 12 12 4-12 4-4 12-4-12-12-4 12-4Zm264 118 4 10 10 4-10 3-4 11-3-11-11-3 11-4Z" />
+                            <circle cx="360" cy="95" r="5" />
+                            <circle cx="115" cy="191" r="4" />
+                        </g>
+                        <circle cx="101" cy="101" r="7" fill="#ffbfd2" />
+                        <circle cx="307" cy="53" r="9" fill="#76e2c6" />
+                    </svg>
+                    <img src="pingy.svg" alt="">
                 </div>
-
-                <h2>
-                    نبض سرویس‌هایتان
-                    <br>
-                    را در دست بگیرید.
-                </h2>
-
-                <p>
-                    وضعیت آدرس‌ها، آمار روزانه و هشدارهای قطعی را
-                    یک‌جا ببینید.
-                </p>
-
+                <h2>سایت‌هایت در چه حال‌اند؟</h2>
+                <p>با پینگی، وضعیت سایت‌ها، آمار روزانه و هشدارهای قطعی را یک‌جا ببین.</p>
             </aside>
-
         </section>
 
         <section id="dashboard" hidden>
             <div class="row heading">
-
                 <div>
-                    <h1>داشبورد پایش</h1>
+                    <h1>وضعیت سایت‌های من</h1>
                     <p id="count"></p>
                 </div>
-
                 <div class="actions">
-
-                    <button id="refresh" type="button">
-                        به‌روزرسانی
-                    </button>
-
-                    <button id="add" class="primary" type="button">
-                        + افزودن آدرس
-                    </button>
-
+                    <button id="refresh"><svg aria-hidden="true">
+                            <use href="#refreshIcon" />
+                        </svg>به‌روزرسانی</button>
+                    <button id="add" class="primary"><span aria-hidden="true">＋</span>افزودن سایت</button>
                 </div>
-
             </div>
-
             <div id="notice" role="status"></div>
-
-            <div id="list">
-
+            <div id="summary" hidden>
+                <div class="tile"><svg aria-hidden="true">
+                        <use href="#globe" />
+                    </svg>همهٔ سایت‌ها<strong id="totalCount"></strong></div>
+                <div class="tile up"><svg aria-hidden="true">
+                        <use href="#check" />
+                    </svg>در دسترس<strong id="upCount"></strong></div>
+                <div class="tile down"><svg aria-hidden="true">
+                        <use href="#cross" />
+                    </svg>قطع<strong id="downCount"></strong></div>
+                <div class="tile pending"><svg aria-hidden="true">
+                        <use href="#clock" />
+                    </svg>در انتظار<strong id="pendingCount"></strong></div>
             </div>
+            <div id="list"></div>
             <section id="details" hidden>
-
                 <div class="row heading">
-
-                    <h2>گزارش آدرس</h2>
-
-                    <select id="target" aria-label="انتخاب آدرس" dir="ltr">
-                    </select>
-
+                    <h2>گزارش سایت</h2>
+                    <select id="target" aria-label="انتخاب سایت برای گزارش" dir="ltr"></select>
                 </div>
-
                 <div class="columns">
-
                     <article class="panel">
-
-                        <h3>آمار روزانه</h3>
-
+                        <h3><svg aria-hidden="true">
+                                <use href="#clock" />
+                            </svg>آمار روزانه</h3>
                         <form id="query" class="actions">
-
-                            <label>
-                                تاریخ میلادی (UTC)
-
+                            <label>تاریخ میلادی (UTC)
                                 <input type="date" id="date" dir="ltr" required>
                             </label>
-
-                            <button type="submit">
-                                دریافت آمار
-                            </button>
-
+                            <button>دریافت آمار</button>
                         </form>
-
                         <div id="stats" role="status"></div>
-
                     </article>
                     <article class="panel">
-
                         <div class="row">
-
-                            <h3>هشدارها</h3>
-
-                            <button id="reloadAlerts" type="button">
-                                تازه‌سازی
-                            </button>
-
+                            <h3><svg aria-hidden="true">
+                                    <use href="#bell" />
+                                </svg>هشدارها</h3>
+                            <button id="reloadAlerts">تازه‌سازی</button>
                         </div>
-
                         <div id="alerts" role="status"></div>
-
                     </article>
-
                 </div>
-
             </section>
         </section>
-
     </main>
+
     <dialog id="editor" aria-labelledby="editTitle">
-
         <form id="settings" novalidate>
-
-            <h2 id="editTitle">
-                افزودن آدرس
-            </h2>
-
-            <label>
-                آدرس اینترنتی
-
+            <h2 id="editTitle">افزودن سایت</h2>
+            <label>آدرس سایت
                 <input type="url" name="address" dir="ltr" placeholder="https://example.com" required>
             </label>
-
-            <label>
-                بازهٔ پایش (۳۰ تا ۳۰۰ ثانیه)
-
+            <label>بازهٔ پایش (۳۰ تا ۳۰۰ ثانیه)
                 <input type="number" name="interval" min="30" max="300" step="1" value="30" required>
             </label>
-
-            <label>
-                آستانهٔ خطا (۰ تا ۱۰۰)
-
+            <label>آستانهٔ خطا (۰ تا ۱۰۰)
                 <input type="number" name="threshold" min="0" max="100" step="1" value="3" required>
             </label>
-
             <div id="editNote" role="status"></div>
-
             <div class="actions">
-
-                <button type="submit" class="primary">
-                    ذخیره
-                </button>
-
-                <button type="button" id="cancel">
-                    انصراف
-                </button>
-
+                <button type="submit" class="primary">ذخیره</button>
+                <button type="button" id="cancel">انصراف</button>
             </div>
-
         </form>
-
     </dialog>
-
 </body>
 
 </html>

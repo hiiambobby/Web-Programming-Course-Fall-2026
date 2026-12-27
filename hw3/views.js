@@ -1,260 +1,129 @@
-// Create HTML elements
-
 function createElement(tag, text, className = "") {
-
     const element = document.createElement(tag);
-
     element.textContent = text;
     element.className = className;
-
     return element;
 }
 
+const numbers = new Intl.NumberFormat("fa-IR", { maximumFractionDigits: 2 });
+const percent = new Intl.NumberFormat("fa-IR", { style: "percent", maximumFractionDigits: 2 });
+const statusLabels = { up: "در دسترس", down: "قطع", pending: "در انتظار" };
 
-// Format date and time
-
+// Use the same calendar and time zone as the daily query.
 function formatDate(value) {
-
-    if (!value) {
-        return "هنوز بررسی نشده";
-    }
-
-    return new Date(value).toLocaleString("fa-IR");
-
+    if (!value) return "هنوز بررسی نشده";
+    return new Date(value).toISOString().slice(0, 19).replace("T", " ") + " UTC";
 }
 
-
-// Create URL information
-
 function createInfo(title, value) {
-
     const group = document.createElement("div");
-
-    group.append(
-        createElement("dt", title),
-        createElement("dd", value)
-    );
-
+    group.append(createElement("dt", title), createElement("dd", value));
     return group;
 }
 
-// Create URL card
-
 function createURLCard(item, onEdit) {
-
-    const card = createElement(
-        "article", "", "panel monitor"
-    );
-
+    const card = createElement("article", "", "panel monitor");
     const header = createElement("div", "", "row");
-
-    const statusLabels = {
-        up: "در دسترس",
-        down: "قطع",
-        pending: "در انتظار"
-    };
-
-    const status = createElement(
-        "span",
-        statusLabels[item.status],
-        `badge ${item.status}`
-    );
-
-    const address = createElement(
-        "bdi",
-        item.url,
-        "url"
-    );
-
+    const status = createElement("span", statusLabels[item.status], "badge " + item.status);
+    const address = createElement("bdi", "#" + item.id + "  " + item.url, "url");
     address.dir = "ltr";
 
-    const editButton = createElement(
-        "button",
-        "ویرایش تنظیمات"
-    );
-
-    editButton.addEventListener("click", () => {
-        onEdit(item);
-    });
-
-    header.append(status, address, editButton);
+    const edit = createElement("button", "");
+    edit.innerHTML = '<svg aria-hidden="true"><use href="#pencil"/></svg>ویرایش تنظیمات';
+    edit.setAttribute("aria-label", "ویرایش تنظیمات سایت شمارهٔ " + item.id);
+    edit.addEventListener("click", () => onEdit(item));
+    header.append(status, address, edit);
 
     const info = document.createElement("dl");
-
     info.append(
-        createInfo(
-            "بازه پایش",
-            item.interval_seconds + " ثانیه"
-        ),
-
-        createInfo(
-            "آستانه خطا",
-            item.failure_threshold
-        ),
-
-        createInfo(
-            "خطاهای متوالی",
-            item.consecutive_failures
-        ),
-
-        createInfo(
-            "کد HTTP",
-            item.last_status_code ?? "—"
-        ),
-
-        createInfo(
-            "آخرین بررسی",
-            formatDate(item.last_checked_at)
-        )
+        createInfo("بازهٔ پایش", numbers.format(item.interval_seconds) + " ثانیه"),
+        createInfo("آستانهٔ خطا", numbers.format(item.failure_threshold)),
+        createInfo("خطاهای متوالی", numbers.format(item.consecutive_failures)),
+        createInfo("کد HTTP", item.last_status_code ?? "—"),
+        createInfo("آخرین بررسی", formatDate(item.last_checked_at))
     );
-
     card.append(header, info);
-
     return card;
 }
 
-// Render URL list
+function renderSummary(urls) {
+    document.getElementById("summary").hidden = false;
+    document.getElementById("totalCount").textContent = numbers.format(urls.length);
+    for (const status of Object.keys(statusLabels)) {
+        const count = urls.filter(item => item.status === status).length;
+        document.getElementById(status + "Count").textContent = numbers.format(count);
+    }
+    document.getElementById("count").textContent = numbers.format(urls.length) + " از ۲۰ جایگاه پایش استفاده شده";
+}
 
-export function renderURLs(urls, onEdit) {
-
+export function renderURLs(urls, onEdit, selectedId) {
     const list = document.getElementById("list");
-    const count = document.getElementById("count");
-    const add = document.getElementById("add");
     const target = document.getElementById("target");
-    const details = document.getElementById("details");
+    const selected = selectedId ?? Number(target.value);
 
-    const previousId = target.value;
-
+    renderSummary(urls);
+    document.getElementById("add").disabled = urls.length >= 20;
+    document.getElementById("details").hidden = urls.length === 0;
     list.replaceChildren();
     target.replaceChildren();
 
-    count.textContent = `${urls.length} از ۲۰ آدرس`;
-
-    add.disabled = urls.length >= 20;
-
-    details.hidden = urls.length === 0;
-
-    if (urls.length === 0) {
-
-        list.append(
-            createElement(
-                "p",
-                "هنوز آدرسی ثبت نشده است.",
-                "panel"
-            )
-        );
-
+    if (!urls.length) {
+        list.append(createElement("p", "اولین سایتت را با دکمهٔ «افزودن سایت» به پینگی بسپار.", "panel"));
         return;
     }
-
-    urls.forEach(item => {
-
-        const card = createURLCard(item, onEdit);
-
-        list.append(card);
-
-        const option = new Option(
-            `#${item.id} ${item.url}`,
-            item.id
-        );
-
-        target.add(option);
-
-    });
-
-    if (urls.some(item => item.id === Number(previousId))) {
-        target.value = previousId;
+    for (const item of urls) {
+        list.append(createURLCard(item, onEdit));
+        target.add(new Option("#" + item.id + "  " + item.url, item.id));
     }
-
+    if (urls.some(item => item.id === selected)) target.value = selected;
 }
 
-// Render daily statistics
-
 export function renderStatistics(data) {
-
     const stats = document.getElementById("stats");
-
-    stats.replaceChildren();
-
-    const total = data.total_checks;
-    const success = data.successful_checks;
-    const failed = data.failed_checks;
-
-    stats.append(
-        createElement("p", `تاریخ گزارش: ${data.date}`),
-        createElement("strong", `کل بررسی‌ها: ${total}`)
-    );
+    stats.className = "";
+    const { total_checks: total, successful_checks: success, failed_checks: failed } = data;
+    const caption = createElement("p", "گزارش ");
+    const date = createElement("bdi", data.date + " UTC");
+    date.dir = "ltr";
+    caption.append(date, " • " + numbers.format(total) + " بررسی");
+    stats.replaceChildren(caption);
 
     if (total === 0) {
-
-        stats.append(
-            createElement("p", "در این تاریخ بررسی‌ای انجام نشده است.")
-        );
-
+        stats.append(createElement("p", "در این تاریخ بررسی‌ای انجام نشده است. موفق ۰، ناموفق ۰"));
         return;
     }
 
-    const percentage = (success / total) * 100;
-
+    const rate = success / total;
+    const title = createElement("div", "", "row");
+    title.append("نرخ موفقیت", createElement("strong", percent.format(rate)));
     const bar = createElement("div", "", "bar");
-
     const successBar = createElement("div", "", "success");
-
-    successBar.style.width = `${percentage}%`;
-
+    successBar.style.width = (rate * 100) + "%";
     bar.append(successBar);
 
     const legend = createElement("div", "", "row");
-
     legend.append(
-        createElement("span", `موفق: ${success}`, "good"),
-        createElement("span", `ناموفق: ${failed}`, "bad")
+        createElement("span", "موفق: " + numbers.format(success), "good"),
+        createElement("span", "ناموفق: " + numbers.format(failed), "bad")
     );
-
-    stats.append(bar, legend);
-
+    stats.append(title, bar, legend);
 }
 
-// Render alerts
-
 export function renderAlerts(alerts) {
-
     const container = document.getElementById("alerts");
-
+    container.className = "";
     container.replaceChildren();
-
-    if (alerts.length === 0) {
-
-        container.append(
-            createElement("p", "هشداری ثبت نشده است.")
-        );
-
+    if (!alerts.length) {
+        container.append(createElement("p", "فعلاً هشداری برای این سایت ثبت نشده است."));
         return;
     }
-
-    alerts.forEach(item => {
-
+    for (const item of alerts) {
         const alert = createElement("div", "", "alert");
-
         alert.append(
-            createElement(
-                "bdi",
-                formatDate(item.created_at)
-            ),
-
-            createElement(
-                "div",
-                `تعداد خطا: ${item.failure_count}`
-            ),
-
-            createElement(
-                "div",
-                `آستانه خطا: ${item.failure_threshold}`
-            )
+            createElement("bdi", formatDate(item.created_at)),
+            createElement("div", "تعداد خطا: " + numbers.format(item.failure_count)),
+            createElement("div", "آستانه هنگام هشدار: " + numbers.format(item.failure_threshold))
         );
-
         container.append(alert);
-
-    });
-
+    }
 }
